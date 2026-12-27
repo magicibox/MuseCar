@@ -481,7 +481,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
-        webView = MuseWeb.makeWebView(handler: self)
+        Log.add("car webview make"); webView = MuseWeb.makeWebView(handler: self); Log.add("car webview made")
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.translatesAutoresizingMaskIntoConstraints = false
@@ -496,11 +496,11 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
         ])
-        setupBanner()
-        setupKeyboard()
-        setupDock()
-        setupHandle()
-        wireVoice()
+        Log.add("car setupBanner()"); setupBanner()
+        Log.add("car setupKeyboard()"); setupKeyboard()
+        Log.add("car setupDock()"); setupDock()
+        Log.add("car setupHandle()"); setupHandle()
+        Log.add("car wireVoice()"); wireVoice()
         webView.load(URLRequest(url: MuseWeb.homeURL))
         showDock(autoHide: true)
     }
