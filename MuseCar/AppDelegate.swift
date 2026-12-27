@@ -69,6 +69,10 @@ enum MuseWeb {
           var hint=((b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.textContent||'')).toLowerCase();
           if(/send|إرسال|ارسال/.test(hint)) return b;
         }
+        var el=composer(); if(el){ var r=el.getBoundingClientRect(); var cand=null,cs=-1;
+          for(var k=0;k<btns.length;k++){ var c=btns[k]; if(!visible(c)||c.disabled) continue; var cr=c.getBoundingClientRect();
+            if(cr.bottom>r.top-80 && cr.top<r.bottom+80 && cr.left>r.left){ var sc=cr.left+cr.bottom; if(sc>cs){cs=sc;cand=c;} } }
+          if(cand) return cand; }
         return best;
       }
       function textBlocks(){
@@ -553,6 +557,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         let longPress = UILongPressGestureRecognizer(target: self, action: #selector(readLastReply))
         voiceButton.addGestureRecognizer(longPress)
         dock.addArrangedSubview(voiceButton)
+        dock.addArrangedSubview(dockButton("eye.slash.fill") { [weak self] in self?.togglePrivacy() })
         stopButton = dockButton("stop.fill") { [weak self] in
             self?.voice.stopSpeaking()
             self?.awaitingReply = false
@@ -752,6 +757,16 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         voiceButton.configuration = cfg
     }
 
+    private var privacyView: UIView?
+    private func togglePrivacy() {
+        if let v = privacyView { v.removeFromSuperview(); privacyView = nil; return }
+        let v = UIView(); v.backgroundColor = .black; v.translatesAutoresizingMaskIntoConstraints = false
+        let label = UILabel(); label.text = "🔒"; label.font = .systemFont(ofSize: 48); label.translatesAutoresizingMaskIntoConstraints = false
+        v.addSubview(label); view.addSubview(v); privacyView = v
+        NSLayoutConstraint.activate([v.topAnchor.constraint(equalTo: view.topAnchor), v.bottomAnchor.constraint(equalTo: view.bottomAnchor), v.leadingAnchor.constraint(equalTo: view.leadingAnchor), v.trailingAnchor.constraint(equalTo: view.trailingAnchor), label.centerXAnchor.constraint(equalTo: v.centerXAnchor), label.centerYAnchor.constraint(equalTo: v.centerYAnchor)])
+        v.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(hidePrivacy)))
+    }
+    @objc private func hidePrivacy() { privacyView?.removeFromSuperview(); privacyView = nil }
     @objc private func readLastReply() {
         awaitingReply = true
         js("window.__museCar && __museCar.readLast()")
