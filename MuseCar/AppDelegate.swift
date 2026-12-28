@@ -107,17 +107,16 @@ enum MuseWeb {
         setAndSend:function(text){
           var el=composer(); if(!el){post('inject',{ok:false});return;}
           baseline=textBlocks(); watching=true;
-          el.focus(); setNativeValue(el,text);
+          setNativeValue(el,text);
           setTimeout(function(){
-            var b=sendButton();
-            if(b){ b.click(); post('inject',{ok:true,sent:true}); }
-            else if(el.form){ el.form.requestSubmit ? el.form.requestSubmit() : el.form.submit(); post('inject',{ok:true,sent:true}); }
-            else {
-              ['keydown','keypress','keyup'].forEach(function(k){
-                el.dispatchEvent(new KeyboardEvent(k,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));
-              });
-              post('inject',{ok:true,sent:false});
-            }
+            ['keydown','keypress','keyup'].forEach(function(k){
+              el.dispatchEvent(new KeyboardEvent(k,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true,cancelable:true}));
+            });
+            setTimeout(function(){
+              var v=(el.value||el.innerText||'').trim();
+              post('inject',{ok:true,sent:v.length===0});
+              if(el.blur) el.blur();
+            },600);
           },250);
         },
         sendCurrent:function(){
