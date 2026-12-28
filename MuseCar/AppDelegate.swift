@@ -760,13 +760,14 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var privacyView: UIView?
     private func togglePrivacy() {
         if let v = privacyView { v.removeFromSuperview(); privacyView = nil; return }
-        let v = UIView(); v.backgroundColor = .black; v.translatesAutoresizingMaskIntoConstraints = false
-        let label = UILabel(); label.text = "🔒"; label.font = .systemFont(ofSize: 48); label.translatesAutoresizingMaskIntoConstraints = false
-        v.addSubview(label); view.addSubview(v); privacyView = v
-        NSLayoutConstraint.activate([v.topAnchor.constraint(equalTo: view.topAnchor), v.bottomAnchor.constraint(equalTo: view.bottomAnchor), v.leadingAnchor.constraint(equalTo: view.leadingAnchor), v.trailingAnchor.constraint(equalTo: view.trailingAnchor), label.centerXAnchor.constraint(equalTo: v.centerXAnchor), label.centerYAnchor.constraint(equalTo: v.centerYAnchor)])
-        v.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(hidePrivacy)))
+        let v = UIView(); v.backgroundColor = UIColor(white: 0.08, alpha: 1); v.translatesAutoresizingMaskIntoConstraints = false; view.addSubview(v); privacyView = v
+        var cfg = UIButton.Configuration.filled(); cfg.image = UIImage(systemName: "mic.fill"); cfg.baseBackgroundColor = UIColor(white: 0.3, alpha: 1); cfg.baseForegroundColor = .white; cfg.cornerStyle = .capsule
+        let mic = UIButton(configuration: cfg); mic.translatesAutoresizingMaskIntoConstraints = false; v.addSubview(mic)
+        mic.addAction(UIAction { [weak self] _ in self?.toggleVoice() }, for: .touchUpInside)
+        let close = UIButton(type: .system); close.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal); close.tintColor = .white; close.translatesAutoresizingMaskIntoConstraints = false; v.addSubview(close)
+        close.addAction(UIAction { [weak self] _ in self?.privacyView?.removeFromSuperview(); self?.privacyView = nil }, for: .touchUpInside)
+        NSLayoutConstraint.activate([v.topAnchor.constraint(equalTo: view.topAnchor), v.bottomAnchor.constraint(equalTo: view.bottomAnchor), v.leadingAnchor.constraint(equalTo: view.leadingAnchor), v.trailingAnchor.constraint(equalTo: view.trailingAnchor), mic.centerXAnchor.constraint(equalTo: v.centerXAnchor), mic.centerYAnchor.constraint(equalTo: v.centerYAnchor), mic.widthAnchor.constraint(equalToConstant: 140), mic.heightAnchor.constraint(equalToConstant: 140), close.topAnchor.constraint(equalTo: v.safeAreaLayoutGuide.topAnchor, constant: 16), close.trailingAnchor.constraint(equalTo: v.safeAreaLayoutGuide.trailingAnchor, constant: -16), close.widthAnchor.constraint(equalToConstant: 44), close.heightAnchor.constraint(equalToConstant: 44)])
     }
-    @objc private func hidePrivacy() { privacyView?.removeFromSuperview(); privacyView = nil }
     @objc private func readLastReply() {
         awaitingReply = true
         js("window.__museCar && __museCar.readLast()")
