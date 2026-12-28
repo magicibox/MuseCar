@@ -111,6 +111,7 @@ enum MuseWeb {
           setTimeout(function(){
             var b=sendButton();
             if(b){ b.click(); post('inject',{ok:true,sent:true}); }
+            else if(el.form){ el.form.requestSubmit ? el.form.requestSubmit() : el.form.submit(); post('inject',{ok:true,sent:true}); }
             else {
               ['keydown','keypress','keyup'].forEach(function(k){
                 el.dispatchEvent(new KeyboardEvent(k,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));
