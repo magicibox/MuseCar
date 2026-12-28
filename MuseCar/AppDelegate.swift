@@ -105,7 +105,13 @@ enum MuseWeb {
           if(!document.execCommand('delete',false,null)){
             var v=el.value||el.innerText||''; setNativeValue(el,v.slice(0,-1)); } },
         setAndSend:function(text){
-          var el=composer(); if(!el){post('inject',{ok:false});return;}
+          var tries=0;
+          function attempt(){
+            var el=composer();
+            if(!el){ if(++tries<20){ setTimeout(attempt,500); } else post('inject',{ok:false}); return; }
+            doSend(el);
+          }
+          function doSend(el){
           baseline=textBlocks(); watching=true;
           setNativeValue(el,text);
           setTimeout(function(){
@@ -118,6 +124,8 @@ enum MuseWeb {
               if(el.blur) el.blur();
             },600);
           },250);
+          }
+          attempt();
         },
         sendCurrent:function(){
           baseline=textBlocks(); watching=true;
