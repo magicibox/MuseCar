@@ -800,7 +800,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         case "reply":
             let text = (body["text"] as? String) ?? ""
             Log.add("reply captured chars=\(text.count)")
-            if awaitingReply && !text.isEmpty {
+            if !text.isEmpty {
                 awaitingReply = false
                 voice.speak(text)
             } else if awaitingReply {
