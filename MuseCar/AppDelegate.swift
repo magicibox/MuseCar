@@ -83,7 +83,7 @@ enum MuseWeb {
         }
         return out;
       }
-      var baseline=[], watching=false, timer=null; setInterval(function(){ if(watching) checkReply(); },2000);
+      var baseline=[], watching=false, timer=null; setInterval(function(){ if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
       function checkReply(){
         var blocks=textBlocks();
         var fresh=blocks.filter(function(t){ return baseline.indexOf(t)===-1; });
@@ -805,6 +805,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             } else if !sent {
                 showBanner("Text is in the box. Tap Send on the page if it did not send.", seconds: 6)
             }
+        case "diag": Log.add("diag blocks=\(body["n"] ?? 0) last=\(body["last"] ?? "")")
         case "reply":
             let text = (body["text"] as? String) ?? ""
             Log.add("reply captured chars=\(text.count)")
