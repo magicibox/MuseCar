@@ -77,8 +77,7 @@ enum MuseWeb {
       }
       function textBlocks(){
         var raw=(document.body?document.body.innerText:'')||'';
-        return raw.split('
-').map(function(x){return x.trim();}).filter(function(x){return x.length>=2;});
+        return raw.split(String.fromCharCode(10)).map(function(x){return x.trim();}).filter(function(x){return x.length>=2;});
       }
       var baseline=[], watching=false, timer=null; setInterval(function(){ if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
       function checkReply(){
