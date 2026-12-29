@@ -79,14 +79,16 @@ enum MuseWeb {
         var raw=(document.body?document.body.innerText:'')||'';
         return raw.split(String.fromCharCode(10)).map(function(x){return x.trim();}).filter(function(x){return x.length>=2;});
       }
-      var baseline=[], watching=false, timer=null; setInterval(function(){ if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
+      var baseline=[], watching=false, timer=null, sentText="", lastFresh="", stable=0; setInterval(function(){ if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
       function checkReply(){
         var blocks=textBlocks();
-        var fresh=blocks.filter(function(t){ return baseline.indexOf(t)===-1; });
+        var fresh=blocks.filter(function(t){ return baseline.indexOf(t)===-1 && t!==sentText && t.toLowerCase()!=='assistant'; });
         if(!fresh.length) return;
-        fresh.sort(function(a,b){return b.length-a.length;});
+        var joined=fresh.join('. ');
+        if(joined===lastFresh){ stable++; } else { lastFresh=joined; stable=0; return; }
+        if(stable<1) return;
         watching=false;
-        post('reply',{text:fresh[0].slice(0,4000)});
+        post('reply',{text:joined.slice(0,4000)});
       }
       window.__museCar={
         focusComposer:function(){ var el=composer(); if(el){el.focus(); post('composer',{found:true});}
@@ -100,7 +102,7 @@ enum MuseWeb {
         backspace:function(){ var el=composer(); if(!el) return; el.focus();
           if(!document.execCommand('delete',false,null)){
             var v=el.value||el.innerText||''; setNativeValue(el,v.slice(0,-1)); } },
-        setAndSend:function(text){
+        setAndSend:function(text){ text=text+" (رد بالعامي وباختصار)";
           var tries=0;
           function attempt(){
             var el=composer();
@@ -108,7 +110,7 @@ enum MuseWeb {
             doSend(el);
           }
           function doSend(el){
-          baseline=textBlocks(); watching=true;
+          baseline=textBlocks(); watching=true; sentText=text; lastFresh=""; stable=0;
           setNativeValue(el,text);
           setTimeout(function(){
             ['keydown','keypress','keyup'].forEach(function(k){
@@ -124,7 +126,7 @@ enum MuseWeb {
           attempt();
         },
         sendCurrent:function(){
-          baseline=textBlocks(); watching=true;
+          baseline=textBlocks(); watching=true; sentText=text; lastFresh=""; stable=0;
           var b=sendButton();
           if(b){ b.click(); post('inject',{ok:true,sent:true}); return; }
           var el=composer();
