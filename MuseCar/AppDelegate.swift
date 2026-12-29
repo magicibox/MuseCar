@@ -79,7 +79,7 @@ enum MuseWeb {
         var raw=(document.body?document.body.innerText:'')||'';
         return raw.split(String.fromCharCode(10)).map(function(x){return x.trim();}).filter(function(x){return x.length>=2;});
       }
-      var baseline=[], watching=false, timer=null, sentText="", lastFresh="", stable=0; setInterval(function(){ document.querySelectorAll('audio').forEach(function(a){ if(!a.__played){a.__played=true; a.play().catch(function(){});} }); if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
+      var baseline=[], watching=false, timer=null, sentText="", lastFresh="", stable=0; setInterval(function(){ document.querySelectorAll('audio').forEach(function(a){ if(!a.__played){a.__played=true; a.muted=false; a.volume=1; a.play().catch(function(){});} }); if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
       function checkReply(){
         var blocks=textBlocks();
         var fresh=blocks.filter(function(t){ return baseline.indexOf(t)===-1 && t!==sentText && t.toLowerCase()!=='assistant'; });
@@ -809,7 +809,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             Log.add("reply captured chars=\(text.count)")
             if !text.isEmpty {
                 awaitingReply = false
-                voice.speak(text)
+                Log.add("reply text ignored, voice only")
             } else if awaitingReply {
                 showBanner("Could not read the reply text from the page.", seconds: 5)
             }
