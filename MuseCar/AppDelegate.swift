@@ -296,7 +296,10 @@ struct PhoneHomeView: View {
                 }
                 Section("Voice") {
                     Picker("Voice language", selection: $voiceLanguage) {
-                        Text("العربية").tag("ar")
+                        Text("العربية - رجل").tag("ar-m")
+                        Text("العربية - امرأة").tag("ar-f")
+                        Text("English - Man").tag("en-m")
+                        Text("English - Woman").tag("en-f")
                         Text("English").tag("en")
                     }
                     Button("Allow microphone & speech recognition") { requestVoicePermissions() }
@@ -342,7 +345,7 @@ struct PhoneHomeView: View {
             }
             DispatchQueue.main.async {
                 sessionStatus = has
-                    ? "A Muse session cookie exists on this iPhone. If the car screen asks to sign in, sign in here again."
+                    ? "Signed in ✓"
                     : "No Muse session found yet. Sign in below first."
             }
         }
