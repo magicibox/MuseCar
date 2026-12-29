@@ -17,8 +17,8 @@ targets:
     preBuildScripts:
       - name: Generate App Icons
         script: |
-          base64 -D -i "$SRCROOT/MuseCar/AppIcon60x60@2x.png.b64" -o "$SRCROOT/MuseCar/AppIcon60x60@2x.png" || true
-          base64 -D -i "$SRCROOT/MuseCar/AppIcon60x60@3x.png.b64" -o "$SRCROOT/MuseCar/AppIcon60x60@3x.png" || true
+          base64 -D -i "$SRCROOT/MuseCar/AppIcon60x60@2x.png.b64" -o "$TARGET_BUILD_DIR/$PRODUCT_NAME.app/AppIcon60x60@2x.png" || true
+          base64 -D -i "$SRCROOT/MuseCar/AppIcon60x60@3x.png.b64" -o "$TARGET_BUILD_DIR/$PRODUCT_NAME.app/AppIcon60x60@3x.png" || true
     dependencies:
       - sdk: WebKit.framework
       - sdk: Speech.framework

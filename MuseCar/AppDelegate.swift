@@ -706,7 +706,9 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     private func insertText(_ text: String) {
-        let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data()
+        let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
+            let voiceNote = voiceChoice.hasSuffix("-f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
+            let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
         let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
         js("window.__museCar && __museCar.insertText(\(json)[0])")
     }
@@ -746,7 +748,9 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             }
             awaitingReply = true
             suppressComposerKeyboardUntil = Date().addingTimeInterval(3)
-            let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data()
+            let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
+            let voiceNote = voiceChoice.hasSuffix("-f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
+            let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
             let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
             js("window.__museCar && __museCar.setAndSend(\(json)[0])")
             showBanner("Sent: \(text)", seconds: 5)
