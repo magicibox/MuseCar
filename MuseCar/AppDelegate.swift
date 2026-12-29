@@ -79,7 +79,7 @@ enum MuseWeb {
         var raw=(document.body?document.body.innerText:'')||'';
         return raw.split(String.fromCharCode(10)).map(function(x){return x.trim();}).filter(function(x){return x.length>=2;});
       }
-      var baseline=[], watching=false, timer=null, sentText="", lastFresh="", stable=0; setInterval(function(){ document.querySelectorAll('audio').forEach(function(a){ if(!a.__played){a.__played=true; a.muted=false; a.volume=1; a.play().catch(function(){});} }); if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
+      var baseline=[], watching=false, timer=null, sentText="", lastFresh="", stable=0; setInterval(function(){ document.querySelectorAll('button').forEach(function(b){var l=(b.getAttribute('aria-label')||'').toLowerCase(); if((l.indexOf('play')>-1||l.indexOf('تشغيل')>-1)&&!b.__played){b.__played=true;b.click();}}); document.querySelectorAll('audio').forEach(function(a){ if(!a.__played){a.__played=true; a.muted=false; a.volume=1; a.play().catch(function(){});} }); if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
       function checkReply(){
         var blocks=textBlocks();
         var fresh=blocks.filter(function(t){ return baseline.indexOf(t)===-1 && t!==sentText && t.toLowerCase()!=='assistant'; });
@@ -770,7 +770,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         var cfg = UIButton.Configuration.filled(); cfg.image = UIImage(systemName: "mic.fill"); cfg.baseBackgroundColor = UIColor(white: 0.3, alpha: 1); cfg.baseForegroundColor = .white; cfg.cornerStyle = .capsule
         let mic = UIButton(configuration: cfg); mic.translatesAutoresizingMaskIntoConstraints = false; v.addSubview(mic)
         mic.addAction(UIAction { [weak self] _ in self?.toggleVoice() }, for: .touchUpInside)
-        let close = UIButton(type: .system); close.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal); close.tintColor = .white; close.translatesAutoresizingMaskIntoConstraints = false; v.addSubview(close)
+        let close = UIButton(type: .system); close.setImage(UIImage(systemName: "xmark.circle.fill"), for: .normal); close.tintColor = .gray; close.backgroundColor = .clear; close.translatesAutoresizingMaskIntoConstraints = false; v.addSubview(close)
         close.addAction(UIAction { [weak self] _ in self?.privacyView?.removeFromSuperview(); self?.privacyView = nil }, for: .touchUpInside)
         NSLayoutConstraint.activate([v.topAnchor.constraint(equalTo: view.topAnchor), v.bottomAnchor.constraint(equalTo: view.bottomAnchor), v.leadingAnchor.constraint(equalTo: view.leadingAnchor), v.trailingAnchor.constraint(equalTo: view.trailingAnchor), mic.centerXAnchor.constraint(equalTo: v.centerXAnchor), mic.centerYAnchor.constraint(equalTo: v.centerYAnchor), mic.widthAnchor.constraint(equalToConstant: 140), mic.heightAnchor.constraint(equalToConstant: 140), close.topAnchor.constraint(equalTo: v.safeAreaLayoutGuide.topAnchor, constant: 16), close.trailingAnchor.constraint(equalTo: v.safeAreaLayoutGuide.trailingAnchor, constant: -16), close.widthAnchor.constraint(equalToConstant: 44), close.heightAnchor.constraint(equalToConstant: 44)])
     }
