@@ -79,7 +79,7 @@ enum MuseWeb {
         var raw=(document.body?document.body.innerText:'')||'';
         return raw.split(String.fromCharCode(10)).map(function(x){return x.trim();}).filter(function(x){return x.length>=2;});
       }
-      var baseline=[], watching=false, timer=null, sentText="", lastFresh="", stable=0; setInterval(function(){ if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
+      var baseline=[], watching=false, timer=null, sentText="", lastFresh="", stable=0; setInterval(function(){ document.querySelectorAll('audio').forEach(function(a){ if(!a.__played){a.__played=true; a.play().catch(function(){});} }); if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
       function checkReply(){
         var blocks=textBlocks();
         var fresh=blocks.filter(function(t){ return baseline.indexOf(t)===-1 && t!==sentText && t.toLowerCase()!=='assistant'; });
