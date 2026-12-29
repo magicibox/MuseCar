@@ -382,7 +382,7 @@ final class VoiceEngine: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     var language: String {
-        UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar"
+        (UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar").hasPrefix("ar") ? "ar" : "en"
     }
 
     func startRecording() {
