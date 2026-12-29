@@ -76,12 +76,9 @@ enum MuseWeb {
         return best;
       }
       function textBlocks(){
-        var out=[]; var els=document.querySelectorAll('article,main p,main li,main div,[data-message-author-role]');
-        for (var i=0;i<els.length;i++){
-          var t=(els[i].innerText||'').trim();
-          if(t.length>=10 && t.length<2000) out.push(t);
-        }
-        return out;
+        var raw=(document.body?document.body.innerText:'')||'';
+        return raw.split('
+').map(function(x){return x.trim();}).filter(function(x){return x.length>=2;});
       }
       var baseline=[], watching=false, timer=null; setInterval(function(){ if(watching){ checkReply(); var bs=textBlocks(); post('diag',{n:bs.length,last:(bs[bs.length-1]||'').slice(0,120)}); } },5000);
       function checkReply(){
