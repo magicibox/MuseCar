@@ -31,7 +31,7 @@ enum MuseWeb {
     // heuristic with fallbacks; failures are reported to native code instead
     // of being silently swallowed.
     static let bridgeJS = """
-      new MutationObserver(function(){document.querySelectorAll('*').forEach(function(e){if(e.children.length===0&&/Checking (release )?build/.test(e.textContent||''))e.style.display='none';});}).observe(document.documentElement,{childList:true,subtree:true});
+      function hideBlue(){document.querySelectorAll('*').forEach(function(e){var r=e.getBoundingClientRect();var c=getComputedStyle(e).backgroundColor;if(r.bottom>innerHeight-80&&r.width>innerWidth*0.5&&r.height>20&&r.height<80&&/rgb\((0|30|50|59|37),\s*(100|120|130|180|99),\s*(255|246|235)\)/.test(c))e.style.display='none';});}new MutationObserver(hideBlue).observe(document.documentElement,{childList:true,subtree:true});setInterval(hideBlue,1000);
 
     (function(){
       if (window.__museCar) return;
