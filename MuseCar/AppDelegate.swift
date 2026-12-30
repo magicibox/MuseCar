@@ -285,7 +285,7 @@ struct PhoneHomeView: View {
     @State private var sessionStatus = "Checking session…"
     @State private var voiceStatus = ""
     @State private var showLog = false
-    @AppStorage("voiceLanguage") private var voiceLanguage = "ar"
+    @AppStorage("voiceLanguage") private var voiceLanguage = "m"
 
     var body: some View {
         NavigationView {
@@ -307,7 +307,7 @@ struct PhoneHomeView: View {
                     }
                 }
                 Section("Car screen") {
-                    Text("Connect CarPlay and open MuseCar. Touch works directly; the floating dock has Back, Home, Keyboard and the voice button. Long-press the voice button to hear the last reply read aloud.")
+                    Text("Connect CarPlay and open MuseCar. Touch works directly; speak with the voice button, and the reply plays automatically. Recognition switches between Arabic and English on its own.")
                         .font(.footnote).foregroundColor(.secondary)
                 }
                 Section {
@@ -331,7 +331,7 @@ struct PhoneHomeView: View {
                     }
                 }
             }
-            .onAppear(perform: refreshSession)
+            .onAppear { if voiceLanguage != "m" && voiceLanguage != "f" { voiceLanguage = voiceLanguage.hasSuffix("f") ? "f" : "m" }; refreshSession() }
         }
     }
 
@@ -464,8 +464,12 @@ final class VoiceEngine: NSObject, AVSpeechSynthesizerDelegate {
         audioEngine.inputNode.removeTap(onBus: 0)
         request?.endAudio()
         task?.finish()
+        request2?.endAudio()
+        task2?.finish()
         request = nil
         task = nil
+        request2 = nil
+        task2 = nil
     }
 
     func speak(_ text: String) {
@@ -815,12 +819,8 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
               let type = body["type"] as? String else { return }
         switch type {
         case "composer":
-            if (body["found"] as? Bool) == true && keyboardBar.isHidden && Date() > suppressComposerKeyboardUntil {
-                // Composer tapped on the page: offer our keyboard.
-                keyboardBar.isHidden = false
-                view.bringSubviewToFront(keyboardBar)
-                view.bringSubviewToFront(dock)
-            }
+            // Keyboard removed: composer tap does nothing; voice/touch only.
+            Log.add("composer found=\(body["found"] ?? false)")
         case "inject":
             let ok = (body["ok"] as? Bool) ?? false
             let sent = (body["sent"] as? Bool) ?? false
