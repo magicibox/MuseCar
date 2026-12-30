@@ -297,11 +297,9 @@ struct PhoneHomeView: View {
                         .font(.footnote).foregroundColor(.secondary)
                 }
                 Section("Voice") {
-                    Picker("Voice language", selection: $voiceLanguage) {
-                        Text("العربية - رجل").tag("ar-m")
-                        Text("العربية - امرأة").tag("ar-f")
-                        Text("English - Man").tag("en-m")
-                        Text("English - Woman").tag("en-f")
+                    Picker("Voice", selection: $voiceLanguage) {
+                        Text("رجل / Man").tag("m")
+                        Text("امرأة / Woman").tag("f")
                     }
                     Button("Allow microphone & speech recognition") { requestVoicePermissions() }
                     if !voiceStatus.isEmpty {
@@ -374,6 +372,10 @@ final class VoiceEngine: NSObject, AVSpeechSynthesizerDelegate {
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    private var task2: SFSpeechRecognitionTask?
+    private var request2: SFSpeechAudioBufferRecognitionRequest?
+    private var arText = ""
+    private var enText = ""
     private let synthesizer = AVSpeechSynthesizer()
     private(set) var isRecording = false
 
@@ -386,9 +388,14 @@ final class VoiceEngine: NSObject, AVSpeechSynthesizerDelegate {
         (UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar").hasPrefix("ar") ? "ar" : "en"
     }
 
+    func bestText() -> String {
+        let hasArabic = arText.unicodeScalars.contains { $0.value >= 0x600 && $0.value <= 0x6FF }
+        if hasArabic && arText.count >= 2 { return arText }
+        return enText.isEmpty ? arText : enText
+    }
     func startRecording() {
         guard !isRecording else { return }
-        let locale = Locale(identifier: language == "ar" ? "ar-SA" : "en-US")
+        let locale = Locale(identifier: "ar-SA")
         recognizer = SFSpeechRecognizer(locale: locale)
         guard let recognizer = recognizer, recognizer.isAvailable else {
             onError?("Speech recognition is not available for \(locale.identifier) right now.")
@@ -409,11 +416,15 @@ final class VoiceEngine: NSObject, AVSpeechSynthesizerDelegate {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         self.request = request
+        let request2 = SFSpeechAudioBufferRecognitionRequest()
+        request2.shouldReportPartialResults = true
+        self.request2 = request2
+        arText = ""; enText = ""
         let input = audioEngine.inputNode
         let format = input.outputFormat(forBus: 0)
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-            request.append(buffer)
+            request.append(buffer); request2.append(buffer)
         }
         audioEngine.prepare()
         do { try audioEngine.start() } catch {
@@ -421,10 +432,19 @@ final class VoiceEngine: NSObject, AVSpeechSynthesizerDelegate {
             return
         }
         isRecording = true
+        if let enRec = SFSpeechRecognizer(locale: Locale(identifier: "en-US")), enRec.isAvailable {
+            task2 = enRec.recognitionTask(with: request2) { [weak self] result, _ in
+                guard let self = self, let result = result else { return }
+                self.enText = result.bestTranscription.formattedString
+                let text = self.bestText()
+                DispatchQueue.main.async { self.onTranscript?(text, false) }
+            }
+        }
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             guard let self = self else { return }
             if let result = result {
-                let text = result.bestTranscription.formattedString
+                self.arText = result.bestTranscription.formattedString
+                let text = self.bestText()
                 DispatchQueue.main.async { self.onTranscript?(text, result.isFinal) }
                 if result.isFinal { self.stopRecording() }
             }
@@ -512,7 +532,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         ])
         Log.add("car setupBanner()"); setupBanner()
         Log.add("car setupDock()"); setupDock()
-        Log.add("car setupKeyboard()"); setupKeyboard()
+        Log.add("car keyboardBar.isHidden = true // keyboard removed"); keyboardBar.isHidden = true // keyboard removed
         Log.add("car setupHandle()"); setupHandle()
         Log.add("car wireVoice()"); wireVoice()
         webView.load(URLRequest(url: MuseWeb.homeURL))
@@ -553,15 +573,6 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         })
         dock.addArrangedSubview(dockButton("house.fill") { [weak self] in
             self?.webView.load(URLRequest(url: MuseWeb.homeURL))
-        })
-        dock.addArrangedSubview(dockButton("keyboard") { [weak self] in
-            guard let self = self else { return }
-            self.keyboardBar.isHidden.toggle()
-            if !self.keyboardBar.isHidden {
-                self.view.bringSubviewToFront(self.keyboardBar)
-                self.view.bringSubviewToFront(self.dock)
-                self.js("window.__museCar && __museCar.focusComposer()")
-            }
         })
         voiceButton = dockButton("mic.fill") { [weak self] in self?.toggleVoice() }
         let longPress = UILongPressGestureRecognizer(target: self, action: #selector(readLastReply))
@@ -635,7 +646,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     // MARK: Keyboard (Arabic/English, inside safe area)
 
-    private func setupKeyboard() {
+    private func keyboardBar.isHidden = true // keyboard removed {
         keyboardBar.axis = .vertical
         keyboardBar.semanticContentAttribute = .forceLeftToRight
         keyboardBar.spacing = 4
@@ -674,7 +685,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             // Preserve the man/woman suffix of the chosen voice; only the
             // language part follows the keyboard.
             let current = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
-            let suffix = current.hasSuffix("-f") ? "-f" : "-m"
+            let suffix = current.hasSuffix("f") ? "-f" : "-m"
             UserDefaults.standard.set((self.arabicKeyboard ? "ar" : "en") + suffix, forKey: "voiceLanguage")
             self.rebuildKeys()
         })
@@ -688,7 +699,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             guard let self = self else { return }
             self.awaitingReply = true
             let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
-            let note = (voiceChoice.hasSuffix("-f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)") + " (رد بالعامي وباختصار)"
+            let note = (voiceChoice.hasSuffix("f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)") + " (رد بالعامي وباختصار)"
             let data = (try? JSONSerialization.data(withJSONObject: [note])) ?? Data()
             let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
             self.js("window.__museCar && __museCar.sendCurrent(\(json)[0])")
@@ -758,7 +769,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             awaitingReply = true
             suppressComposerKeyboardUntil = Date().addingTimeInterval(3)
             let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
-            let voiceNote = voiceChoice.hasSuffix("-f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
+            let voiceNote = voiceChoice.hasSuffix("f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
             let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
             let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
             js("window.__museCar && __museCar.setAndSend(\(json)[0])")
