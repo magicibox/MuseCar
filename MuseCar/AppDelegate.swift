@@ -31,8 +31,6 @@ enum MuseWeb {
     // heuristic with fallbacks; failures are reported to native code instead
     // of being silently swallowed.
     static let bridgeJS = """
-      function hideBlue(){document.querySelectorAll('*').forEach(function(e){var r=e.getBoundingClientRect();var c=getComputedStyle(e).backgroundColor;if(r.bottom>innerHeight-80&&r.width>innerWidth*0.5&&r.height>20&&r.height<80&&c.indexOf('255')>-1)e.style.display='none';});}new MutationObserver(hideBlue).observe(document.documentElement,{childList:true,subtree:true});setInterval(hideBlue,1000);
-
     (function(){
       if (window.__museCar) return;
       function post(type, data){ try{ window.webkit.messageHandlers.museCar.postMessage(Object.assign({type:type}, data||{})); }catch(e){} }
@@ -530,7 +528,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         webView.overrideUserInterfaceStyle = .light
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.isScrollEnabled = true
-        webView.pageZoom = 1.0
+        webView.pageZoom = 0.7
         view.addSubview(webView)
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: view.topAnchor),
@@ -540,7 +538,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         ])
         Log.add("car setupBanner()"); setupBanner()
         Log.add("car setupDock()"); setupDock()
-        Log.add("car keyboardBar.isHidden = true // keyboard removed"); keyboardBar.isHidden = true // keyboard removed
+        Log.add("car setupKeyboard()"); setupKeyboard()
         Log.add("car setupHandle()"); setupHandle()
         Log.add("car wireVoice()"); wireVoice()
         webView.load(URLRequest(url: MuseWeb.homeURL))
@@ -581,6 +579,14 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         })
         dock.addArrangedSubview(dockButton("house.fill") { [weak self] in
             self?.webView.load(URLRequest(url: MuseWeb.homeURL))
+        })
+        dock.addArrangedSubview(dockButton("keyboard") { [weak self] in
+            guard let self = self else { return }
+            self.keyboardBar.isHidden.toggle()
+            if !self.keyboardBar.isHidden {
+                self.view.bringSubviewToFront(self.keyboardBar)
+                self.view.bringSubviewToFront(self.dock)
+            }
         })
         voiceButton = dockButton("mic.fill") { [weak self] in self?.toggleVoice() }
         let longPress = UILongPressGestureRecognizer(target: self, action: #selector(readLastReply))
@@ -765,18 +771,6 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
     }
 
-    private func showNativeKeyboard() {
-        let field = UITextField(frame: CGRect(x: 20, y: 20, width: 300, height: 44))
-        field.placeholder = "ابحث"; field.backgroundColor = .white; field.layer.cornerRadius = 22
-        field.addAction(UIAction { [weak self] _ in
-            let q = field.text ?? ""
-            let data = (try? JSONSerialization.data(withJSONObject: [q])) ?? Data()
-            let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
-            self?.js("window.__museCar && __museCar.setAndSend(\(json)[0])")
-            field.removeFromSuperview()
-        }, for: .editingDidEndOnExit)
-        view.addSubview(field); field.becomeFirstResponder()
-    }
     private func toggleVoice() {
         if voice.isRecording {
             voice.stopRecording()
@@ -786,20 +780,14 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                 showBanner("I did not hear anything. Try again.", seconds: 4)
                 return
             }
-            let alert = UIAlertController(title: "مراجعة التسجيل", message: text, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "إرسال", style: .default) { [weak self] _ in
-                guard let self = self else { return }
-                self.awaitingReply = true
-                self.suppressComposerKeyboardUntil = Date().addingTimeInterval(3)
-                let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
-                let voiceNote = voiceChoice.hasSuffix("f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
-                let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
-                let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
-                self.js("window.__museCar && __museCar.setAndSend(\(json)[0])")
-                self.showBanner("Sent: \(text)", seconds: 5)
-            })
-            alert.addAction(UIAlertAction(title: "حذف", style: .destructive) { [weak self] _ in self?.lastTranscript = "" })
-            present(alert, animated: true)
+            awaitingReply = true
+            suppressComposerKeyboardUntil = Date().addingTimeInterval(3)
+            let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
+            let voiceNote = voiceChoice.hasSuffix("f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
+            let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
+            let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
+            js("window.__museCar && __museCar.setAndSend(\(json)[0])")
+            showBanner("Sent: \(text)", seconds: 5)
         } else {
             lastTranscript = ""
             voice.startRecording()
@@ -841,8 +829,13 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
               let type = body["type"] as? String else { return }
         switch type {
         case "composer":
-            // Keyboard removed: composer tap does nothing; voice/touch only.
             Log.add("composer found=\(body["found"] ?? false)")
+            if (body["found"] as? Bool) == true && keyboardBar.isHidden && Date() > suppressComposerKeyboardUntil {
+                // Composer tapped on the page: offer our keyboard.
+                keyboardBar.isHidden = false
+                view.bringSubviewToFront(keyboardBar)
+                view.bringSubviewToFront(dock)
+            }
         case "inject":
             let ok = (body["ok"] as? Bool) ?? false
             let sent = (body["sent"] as? Bool) ?? false
