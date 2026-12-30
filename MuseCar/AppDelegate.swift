@@ -102,7 +102,7 @@ enum MuseWeb {
         backspace:function(){ var el=composer(); if(!el) return; el.focus();
           if(!document.execCommand('delete',false,null)){
             var v=el.value||el.innerText||''; setNativeValue(el,v.slice(0,-1)); } },
-        setAndSend:function(text){ text=text+" (رد بالعامي وباختصار)";
+        setAndSend:function(text){
           var tries=0;
           function attempt(){
             var el=composer();
@@ -712,11 +712,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         bottom.addArrangedSubview(actionButton("Send") { [weak self] in
             guard let self = self else { return }
             self.awaitingReply = true
-            let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
-            let note = (voiceChoice.hasSuffix("f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)") + " (رد بالعامي وباختصار)"
-            let data = (try? JSONSerialization.data(withJSONObject: [note])) ?? Data()
-            let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
-            self.js("window.__museCar && __museCar.sendCurrent(\(json)[0])")
+            self.js("window.__museCar && __museCar.sendCurrent(\"\")")
             self.keyboardBar.isHidden = true
             self.showBanner("Sent. Long-press the mic to hear the reply.", seconds: 5)
         })
@@ -782,9 +778,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
             }
             awaitingReply = true
             suppressComposerKeyboardUntil = Date().addingTimeInterval(3)
-            let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
-            let voiceNote = voiceChoice.hasSuffix("f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
-            let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
+            let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data()
             let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
             js("window.__museCar && __museCar.setAndSend(\(json)[0])")
             showBanner("Sent: \(text)", seconds: 5)
