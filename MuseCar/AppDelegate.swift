@@ -646,7 +646,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     // MARK: Keyboard (Arabic/English, inside safe area)
 
-    private func keyboardBar.isHidden = true // keyboard removed {
+    private func setupKeyboard() {
         keyboardBar.axis = .vertical
         keyboardBar.semanticContentAttribute = .forceLeftToRight
         keyboardBar.spacing = 4
