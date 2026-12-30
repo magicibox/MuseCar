@@ -528,7 +528,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         webView.overrideUserInterfaceStyle = .light
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.isScrollEnabled = true
-        webView.pageZoom = 0.7
+        webView.pageZoom = 1.0
         view.addSubview(webView)
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: view.topAnchor),
