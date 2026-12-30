@@ -31,6 +31,8 @@ enum MuseWeb {
     // heuristic with fallbacks; failures are reported to native code instead
     // of being silently swallowed.
     static let bridgeJS = """
+      setInterval(function(){document.querySelectorAll('*').forEach(function(e){if(e.children.length===0&&/Checking release build/.test(e.textContent||''))e.style.display='none';});},1000);
+
     (function(){
       if (window.__museCar) return;
       function post(type, data){ try{ window.webkit.messageHandlers.museCar.postMessage(Object.assign({type:type}, data||{})); }catch(e){} }
@@ -763,6 +765,18 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         }
     }
 
+    private func showNativeKeyboard() {
+        let field = UITextField(frame: CGRect(x: 20, y: 20, width: 300, height: 44))
+        field.placeholder = "ابحث"; field.backgroundColor = .white; field.layer.cornerRadius = 22
+        field.addAction(UIAction { [weak self] _ in
+            let q = field.text ?? ""
+            let data = (try? JSONSerialization.data(withJSONObject: [q])) ?? Data()
+            let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
+            self?.js("window.__museCar && __museCar.setAndSend(\(json)[0])")
+            field.removeFromSuperview()
+        }, for: .editingDidEndOnExit)
+        view.addSubview(field); field.becomeFirstResponder()
+    }
     private func toggleVoice() {
         if voice.isRecording {
             voice.stopRecording()
@@ -772,14 +786,20 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
                 showBanner("I did not hear anything. Try again.", seconds: 4)
                 return
             }
-            awaitingReply = true
-            suppressComposerKeyboardUntil = Date().addingTimeInterval(3)
-            let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
-            let voiceNote = voiceChoice.hasSuffix("f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
-            let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
-            let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
-            js("window.__museCar && __museCar.setAndSend(\(json)[0])")
-            showBanner("Sent: \(text)", seconds: 5)
+            let alert = UIAlertController(title: "مراجعة التسجيل", message: text, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "إرسال", style: .default) { [weak self] _ in
+                guard let self = self else { return }
+                self.awaitingReply = true
+                self.suppressComposerKeyboardUntil = Date().addingTimeInterval(3)
+                let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
+                let voiceNote = voiceChoice.hasSuffix("f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
+                let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
+                let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
+                self.js("window.__museCar && __museCar.setAndSend(\(json)[0])")
+                self.showBanner("Sent: \(text)", seconds: 5)
+            })
+            alert.addAction(UIAlertAction(title: "حذف", style: .destructive) { [weak self] _ in self?.lastTranscript = "" })
+            present(alert, animated: true)
         } else {
             lastTranscript = ""
             voice.startRecording()
