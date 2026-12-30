@@ -125,8 +125,10 @@ enum MuseWeb {
           }
           attempt();
         },
-        sendCurrent:function(){
-          baseline=textBlocks(); watching=true; sentText=text; lastFresh=""; stable=0;
+        sendCurrent:function(note){
+          baseline=textBlocks(); watching=true; sentText=note||""; lastFresh=""; stable=0;
+          var el0=composer();
+          if(el0&&note){ el0.focus(); document.execCommand('insertText',false,note); }
           var b=sendButton();
           if(b){ b.click(); post('inject',{ok:true,sent:true}); return; }
           var el=composer();
@@ -300,7 +302,6 @@ struct PhoneHomeView: View {
                         Text("العربية - امرأة").tag("ar-f")
                         Text("English - Man").tag("en-m")
                         Text("English - Woman").tag("en-f")
-                        Text("English").tag("en")
                     }
                     Button("Allow microphone & speech recognition") { requestVoicePermissions() }
                     if !voiceStatus.isEmpty {
@@ -670,7 +671,11 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         bottom.addArrangedSubview(actionButton(arabicKeyboard ? "EN" : "AR") { [weak self] in
             guard let self = self else { return }
             self.arabicKeyboard.toggle()
-            UserDefaults.standard.set(self.arabicKeyboard ? "ar" : "en", forKey: "voiceLanguage")
+            // Preserve the man/woman suffix of the chosen voice; only the
+            // language part follows the keyboard.
+            let current = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
+            let suffix = current.hasSuffix("-f") ? "-f" : "-m"
+            UserDefaults.standard.set((self.arabicKeyboard ? "ar" : "en") + suffix, forKey: "voiceLanguage")
             self.rebuildKeys()
         })
         let space = actionButton("Space") { [weak self] in self?.insertText(" ") }
@@ -682,7 +687,11 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         bottom.addArrangedSubview(actionButton("Send") { [weak self] in
             guard let self = self else { return }
             self.awaitingReply = true
-            self.js("window.__museCar && __museCar.sendCurrent()")
+            let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
+            let note = (voiceChoice.hasSuffix("-f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)") + " (رد بالعامي وباختصار)"
+            let data = (try? JSONSerialization.data(withJSONObject: [note])) ?? Data()
+            let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
+            self.js("window.__museCar && __museCar.sendCurrent(\(json)[0])")
             self.keyboardBar.isHidden = true
             self.showBanner("Sent. Long-press the mic to hear the reply.", seconds: 5)
         })
@@ -706,9 +715,9 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     }
 
     private func insertText(_ text: String) {
-        let voiceChoice = UserDefaults.standard.string(forKey: "voiceLanguage") ?? "ar-m"
-            let voiceNote = voiceChoice.hasSuffix("-f") ? " (رد بصوت امرأة)" : " (رد بصوت رجل)"
-            let data = (try? JSONSerialization.data(withJSONObject: [text + voiceNote])) ?? Data()
+        // Plain keystroke only. The voice-choice note is appended once,
+        // at send time in toggleVoice(), never per character.
+        let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data()
         let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
         js("window.__museCar && __museCar.insertText(\(json)[0])")
     }
