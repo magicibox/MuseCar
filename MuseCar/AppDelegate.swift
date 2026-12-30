@@ -568,7 +568,7 @@ final class CarViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         dock.isLayoutMarginsRelativeArrangement = true
         dock.layoutMargins = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
         dock.translatesAutoresizingMaskIntoConstraints = false
-        dock.isHidden = true // grey bar removed
+        view.addSubview(dock); dock.isHidden = true
         NSLayoutConstraint.activate([
             dock.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -10),
             dock.centerXAnchor.constraint(equalTo: view.centerXAnchor)
